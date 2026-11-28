@@ -14,6 +14,9 @@ const noFraming = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Firm and practice pages use 7-day ISR. Cap the in-memory page cache so a
+  // crawler walking 2,500 sitemap URLs cannot fill RAM (18 Nov leak, 12 GB).
+  cacheMaxMemorySize: 32 * 1024 * 1024,
   // next/image is not used, so no remote image hosts are allowed through the
   // /_next/image optimiser (it was "**", an open image proxy).
   experimental: { optimizePackageImports: ["framer-motion"] },
