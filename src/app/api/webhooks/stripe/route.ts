@@ -160,15 +160,17 @@ export async function POST(req: Request) {
         const sub = event.data.object as Stripe.Subscription;
         const listingId = sub.metadata?.listing_id;
         const active = sub.status === "active" || sub.status === "trialing";
+        // Newer Stripe API versions carry the period end on the item, not the subscription.
+        const periodEnd: number | undefined =
+          sub.current_period_end ??
+          (sub.items?.data?.[0] as { current_period_end?: number } | undefined)?.current_period_end;
 
         await supabase
           .from("subscriptions")
           .update({
             status: sub.status,
             cancel_at_period_end: sub.cancel_at_period_end,
-            current_period_end: sub.current_period_end
-              ? new Date(sub.current_period_end * 1000).toISOString()
-              : null,
+            current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
           })
           .eq("stripe_subscription_id", sub.id);
 
