@@ -142,7 +142,7 @@ export default async function ClaimListingPage({
             <div className="surface rounded-2xl p-6">
               <p className="eyebrow">Awaiting confirmation</p>
               <p className="text-[13px] leading-relaxed text-paper-400 mt-3">
-                We&apos;ve emailed {claim.email} a confirmation link. Nothing on this listing
+                We&apos;ve emailed {mine ? claim.email : "the person who started this claim"} a confirmation link. Nothing on this listing
                 changes until someone clicks it.
               </p>
             </div>
