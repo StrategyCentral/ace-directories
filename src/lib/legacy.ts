@@ -76,6 +76,8 @@ const STATIC: Record<string, string> = {
   "/password-reset": "/claim",
   "/zaxaa-member-members-login": "/claim",
   "/feed": "/",
+  "/sitemap_index.xml": "/sitemap.xml",
+  "/main-sitemap.xsl": "/sitemap.xml",
 };
 
 const ADVICE: [RegExp, string][] = [
