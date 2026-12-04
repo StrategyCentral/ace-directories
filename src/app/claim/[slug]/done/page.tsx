@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getListing } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import PaidCelebration from "@/components/PaidCelebration";
+import { GaEventOnce } from "@/components/Analytics";
 import OneClickUpsell from "@/components/OneClickUpsell";
 import { getSession } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
@@ -30,11 +31,15 @@ export default async function ClaimDonePage({
   // /api/checkout/complete). Verified buyers see Featured; Featured buyers
   // without an exclusive see Suburb Exclusive for the areas still free.
   let upsell: React.ReactNode = null;
+  let purchase: { id: string; value: number; plan: string } | null = null;
   const session = await getSession();
   if (session && session_id) {
     try {
       const cs = await stripe().checkout.sessions.retrieve(session_id);
       const plan = cs.metadata?.plan_code;
+      if (cs.status === "complete" && cs.metadata?.listing_id === listing.id) {
+        purchase = { id: cs.id, value: (cs.amount_total ?? 0) / 100, plan: plan ?? "plan" };
+      }
       const per = cs.mode === "subscription" && (await stripe().checkout.sessions.listLineItems(session_id, { limit: 1 }))
         .data[0]?.price?.recurring?.interval === "year" ? "/yr" : "/mo";
       const { data: owner } = await db().from("claims").select("id").eq("listing_id", listing.id)
@@ -71,6 +76,13 @@ export default async function ClaimDonePage({
 
       <div className="mx-auto max-w-[1240px] px-5 pb-16">
         <PaidCelebration />
+        {purchase && (
+          <GaEventOnce
+            name="purchase"
+            dedupeKey={`ga-purchase-${purchase.id}`}
+            params={{ transaction_id: purchase.id, value: purchase.value, currency: "AUD", plan: purchase.plan }}
+          />
+        )}
         {upsell}
         <div className="surface rounded-2xl p-7 md:p-9 max-w-[720px]">
           <p className="eyebrow mb-4">Do these next</p>

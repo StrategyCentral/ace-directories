@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { GUIDES } from "@/content/guides";
 import { db } from "@/lib/supabase";
 import { SITE, STATES } from "@/lib/site";
 
@@ -63,19 +64,17 @@ export async function GET(
   /* ------------------------------------------------------------- core */
   if (name === "core") {
     // Practice areas with no listings and the guides hub with no guides are
-    // left out until there is something on them.
-    const [{ data: areas }, { count: guideCount }] = await Promise.all([
-      supabase.from("practice_areas").select("slug").gt("listing_count", 0)
-        .order("listing_count", { ascending: false }),
-      supabase.from("legal_guides").select("id", { count: "exact", head: true }),
-    ]);
+    // left out until there is something on them. Guides are static content.
+    const { data: areas } = await supabase.from("practice_areas").select("slug").gt("listing_count", 0)
+      .order("listing_count", { ascending: false });
     return render([
       { loc: SITE.url, priority: 1.0, changefreq: "daily" },
       { loc: `${SITE.url}/practice-areas`, priority: 0.8 },
       { loc: `${SITE.url}/pricing`, priority: 0.7 },
       { loc: `${SITE.url}/list-your-firm`, priority: 0.7 },
       { loc: `${SITE.url}/claim`, priority: 0.7 },
-      ...((guideCount ?? 0) > 0 ? [{ loc: `${SITE.url}/guides`, priority: 0.6 }] : []),
+      { loc: `${SITE.url}/guides`, priority: 0.7 },
+      ...GUIDES.map((g) => ({ loc: `${SITE.url}/guides/${g.slug}`, priority: 0.7 })),
       { loc: `${SITE.url}/legal-aid`, priority: 0.6 },
       { loc: `${SITE.url}/about`, priority: 0.4 },
       { loc: `${SITE.url}/contact`, priority: 0.4 },

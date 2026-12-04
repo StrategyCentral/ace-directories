@@ -21,12 +21,12 @@ export default function LegalAidPage() {
 
       <div className="mx-auto max-w-[1240px] px-5 pb-16">
         <div className="surface rounded-2xl p-6 border-gold-500/25 mb-8">
-          <p className="eyebrow text-gold-400">National</p>
-          <p className="text-[16px] mt-2">{LEGAL_AID.NATIONAL.name}</p>
-          <a href={`tel:${LEGAL_AID.NATIONAL.phone.replace(/\s/g, "")}`}
-             className="display text-[clamp(1.6rem,3vw,2.2rem)] text-gold-300 tabular block mt-1">
-            {LEGAL_AID.NATIONAL.phone}
-          </a>
+          <p className="eyebrow text-gold-400">Which number to call</p>
+          <p className="text-[15px] leading-relaxed text-paper-300 mt-2 max-w-[720px]">
+            Legal Aid is run state by state, so there is no single national phone line. Call the
+            commission for the state or territory you live in, or where your matter is being heard.
+            The call is free or the cost of a local call.
+          </p>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

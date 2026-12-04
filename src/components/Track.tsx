@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { gaEvent } from "@/lib/gtag";
 
 /** Fire-and-forget beacon. Falls back to fetch where sendBeacon is unavailable. */
 export function track(listingId: string, kind: string, source?: string) {
   const payload = JSON.stringify({ listing_id: listingId, kind, source });
+  if (kind === "website") gaEvent("website_click", { listing_id: listingId });
   try {
     if (navigator.sendBeacon) {
       navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));

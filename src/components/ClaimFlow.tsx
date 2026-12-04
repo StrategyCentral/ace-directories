@@ -1,5 +1,6 @@
 "use client";
 
+import { gaEvent } from "@/lib/gtag";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Plan } from "@/lib/types";
@@ -110,6 +111,7 @@ export default function ClaimFlow({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not start the claim");
+      gaEvent("sign_up", { method: "claim" });
       setClaimId(json.claim_id);
       setLevel(json.verification_level ?? "manual");
       setStep(json.needs_verification === false ? 2 : "sent");
@@ -138,6 +140,7 @@ export default function ClaimFlow({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Could not start checkout");
+      gaEvent("begin_checkout", { currency: "AUD", items: [{ item_id: plan, item_name: `${plan} ${yearly ? "yearly" : "monthly"}` }] });
       window.location.href = json.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

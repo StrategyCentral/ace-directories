@@ -10,6 +10,7 @@ import ListingCard from "@/components/ListingCard";
 import LinkCloud from "@/components/LinkCloud";
 import Reveal from "@/components/Reveal";
 import { SITE, STATE_BY_CODE, STATES } from "@/lib/site";
+import { guidesFor } from "@/content/guides";
 import { PRACTICE_CONTENT, fallbackContent } from "@/content/practice-content";
 import { FaqSchema, PracticeArticle } from "@/components/ContentSections";
 
@@ -134,6 +135,21 @@ export default async function PracticePage({
           }))}
         />
       </div>
+
+      {guidesFor(area.slug).length > 0 && (
+        <div className="mx-auto max-w-[1240px] px-5 pb-12">
+          <p className="eyebrow">Read before you call</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-4">
+            {guidesFor(area.slug).map((g) => (
+              <Link key={g.slug} href={`/guides/${g.slug}`} className="surface lift rounded-[var(--radius-card)] p-5 group">
+                <p className="text-[15px] font-medium group-hover:text-brand-400 transition-colors">{g.title}</p>
+                <p className="text-[13px] leading-relaxed text-paper-500 mt-2">{g.summary}</p>
+                <span className="text-[12.5px] text-brand-400 mt-3 inline-block">Read the guide →</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <FaqSchema faqs={content.faqs} />
 

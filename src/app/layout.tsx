@@ -5,6 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import AskMaddie from "@/components/AskMaddie";
 import AussieSky from "@/components/AussieSky";
+import Analytics from "@/components/Analytics";
 import { SITE } from "@/lib/site";
 
 const inter = Inter({
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1 relative z-[1]">{children}</main>
         <SiteFooter />
         <AskMaddie />
+        <Analytics />
       </body>
     </html>
   );

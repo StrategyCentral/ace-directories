@@ -1,5 +1,6 @@
 "use client";
 
+import { gaEvent } from "@/lib/gtag";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -40,6 +41,7 @@ export default function EnquiryPanel({
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Something went wrong");
+      gaEvent("generate_lead", { form_id: listingId ? "profile_enquiry" : "match_enquiry", practice_area: practiceArea ?? "" });
       setState("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");

@@ -33,8 +33,8 @@ export default function Error({
         <a href="/" className="btn btn-ghost">Back to the directory</a>
       </div>
       <p className="text-[12px] text-paper-600 mt-10">
-        Need a lawyer urgently and can&apos;t wait? Legal Aid operates in every state —
-        National Legal Aid on <a href="tel:1300888529" className="text-brand-400">1300 888 529</a>.
+        Need a lawyer urgently and can&apos;t wait? Legal Aid operates in every state.{" "}
+        <a href="/legal-aid" className="text-brand-400">Find the number for yours here</a>.
       </p>
     </div>
   );

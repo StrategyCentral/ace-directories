@@ -29,7 +29,6 @@ export const STATE_BY_SLUG = Object.fromEntries(STATES.map((s) => [s.slug, s]));
 
 /** Legal Aid contacts surfaced whenever someone describes an urgent situation. */
 export const LEGAL_AID: Record<string, { name: string; phone: string; url: string }> = {
-  NATIONAL: { name: "National Legal Aid", phone: "1300 888 529", url: "https://www.nationallegalaid.org" },
   NSW: { name: "Legal Aid NSW", phone: "1300 888 529", url: "https://www.legalaid.nsw.gov.au" },
   VIC: { name: "Victoria Legal Aid", phone: "1300 792 387", url: "https://www.legalaid.vic.gov.au" },
   QLD: { name: "Legal Aid Queensland", phone: "1300 65 11 88", url: "https://www.legalaid.qld.gov.au" },
