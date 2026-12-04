@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase";
 import { SITE, CLAIM_WINDOW_HOURS } from "@/lib/site";
 import { claimNeedsReviewEmail, send } from "@/lib/email";
 import { ADMIN_ALERT_TO, claimReviewUrl } from "@/lib/claim-admin";
+import { setClaimCookie } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,9 @@ export async function GET(req: Request) {
     .from("lawyers").select("slug").eq("id", claim.listing_id).maybeSingle();
   const slug = listing?.slug ?? "";
   const now = new Date();
+
+  // Clicking the emailed link is the proof this browser belongs to the claimant.
+  await setClaimCookie(claim.id);
 
   if (claim.verified_at) {
     return NextResponse.redirect(`${SITE.url}/claim/${slug}?verified=1`);

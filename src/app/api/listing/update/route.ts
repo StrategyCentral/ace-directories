@@ -52,7 +52,21 @@ export async function PATCH(req: Request) {
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   for (const field of EDITABLE) {
-    if (field in body) patch[field] = body[field] === "" ? null : body[field];
+    if (!(field in body)) continue;
+    let v = body[field] === "" ? null : body[field];
+    // Nothing an owner types may be huge, and links must be ordinary web links.
+    if (typeof v === "string") {
+      if (v.length > 6000) return NextResponse.json({ error: `That ${field.replace(/_/g, " ")} is too long` }, { status: 400 });
+      if (/(_url|^website)$/.test(field)) {
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && !v.startsWith("/")) v = `https://${v}`;
+        if (!/^(https?:\/\/|\/)[^\s<>"']+$/i.test(v as string)) {
+          return NextResponse.json({ error: "Links must start with https://" }, { status: 400 });
+        }
+      }
+    } else if (v !== null && typeof v === "object" && JSON.stringify(v).length > 30000) {
+      return NextResponse.json({ error: "That is too much to save in one field" }, { status: 400 });
+    }
+    patch[field] = v;
   }
 
   // Practice areas are capped by plan — that cap is a paid feature, so enforce

@@ -71,6 +71,29 @@ export async function verifyToken(token: string): Promise<{ email: string } | nu
   }
 }
 
+/* A short-lived, signed note of which claim this browser confirmed by email. */
+const CLAIM_COOKIE = "ald_claim";
+
+export async function setClaimCookie(claimId: string) {
+  const token = await new SignJWT({ claim: claimId, purpose: "claim" })
+    .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("5d").sign(secret());
+  (await cookies()).set(CLAIM_COOKIE, token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 5,
+  });
+}
+
+/** True only in the browser that started this claim or clicked its email link. */
+export async function holdsClaim(claimId: string | null | undefined): Promise<boolean> {
+  const token = (await cookies()).get(CLAIM_COOKIE)?.value;
+  if (!token || !claimId) return false;
+  try {
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    return payload.purpose === "claim" && payload.claim === claimId;
+  } catch {
+    return false;
+  }
+}
+
 export async function setSession(email: string) {
   const token = await signToken({ email }, "30d", "session");
   (await cookies()).set(COOKIE, token, {

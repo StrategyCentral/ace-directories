@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { clientIp } from "@/lib/client-ip";
 import { createHash } from "crypto";
 import { db } from "@/lib/supabase";
+import { rateLimited } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,10 @@ export async function POST(req: Request) {
     }
 
     const ip = clientIp(req);
+    // Counts feed the owner dashboard and sales emails: one caller cannot pump them.
+    if (rateLimited(`trk:${ip}`, 90, 600_000) || rateLimited(`trk:${ip}:${listingId}:${kind}`, 6, 86_400_000)) {
+      return new NextResponse(null, { status: 204 });
+    }
     const uaHash = createHash("sha256")
       .update(`${ip}|${ua}|${new Date().toISOString().slice(0, 10)}`)
       .digest("hex")

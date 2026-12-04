@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { db } from "@/lib/supabase";
 import { claimVerifyEmail, send } from "@/lib/email";
 import { assessEmail, firmHosts } from "@/lib/claim-domain";
+import { setClaimCookie } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
 
   const listingId = String(body.listing_id ?? "");
   const email = String(body.email ?? "").trim().toLowerCase();
-  const fullName = String(body.full_name ?? "").trim();
+  const fullName = String(body.full_name ?? "").trim().slice(0, 80);
 
   if (!listingId || !fullName) {
     return NextResponse.json({ error: "Missing details" }, { status: 400 });
@@ -129,6 +130,9 @@ export async function POST(req: Request) {
     to: email, subject: mail.subject, html: mail.html,
     template: "claim-verify", listingId, claimId: claim.id,
   });
+
+  // The browser that started the claim may finish it; nobody else is signed in for it.
+  await setClaimCookie(claim.id);
 
   return NextResponse.json({
     claim_id: claim.id,

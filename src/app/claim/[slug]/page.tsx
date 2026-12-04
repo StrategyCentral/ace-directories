@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getListing, getPlans, getPracticeAreas } from "@/lib/queries";
 import { getAddons, getFounder } from "@/lib/addons";
 import { db } from "@/lib/supabase";
+import { holdsClaim } from "@/lib/auth";
 import PageHeader from "@/components/PageHeader";
 import ClaimFlow from "@/components/ClaimFlow";
 import TestListingBanner from "@/components/TestListingBanner";
@@ -53,6 +54,8 @@ export default async function ClaimListingPage({
   const [plans, claim, addons, founder, areas] = await Promise.all([
     getPlans(), activeClaim(listing.id), getAddons(), getFounder(), getPracticeAreas(),
   ]);
+  // The claimant's address is only shown back to the claimant's own browser.
+  const mine = await holdsClaim(claim?.id);
 
   if (listing.is_claimed) {
     return (
@@ -94,7 +97,7 @@ export default async function ClaimListingPage({
               firmHosts: firmHosts(listing),
             }}
             plans={plans}
-            existingClaim={claim}
+            existingClaim={claim ? { ...claim, email: mine ? claim.email : "" } : null}
             addons={addons}
             founder={founder}
             areas={areas.filter((a) => a.slug !== "general-practice").map((a) => ({ slug: a.slug, name: a.name }))}
@@ -128,7 +131,7 @@ export default async function ClaimListingPage({
             <div className="surface rounded-2xl p-6 border-gold-500/25">
               <p className="eyebrow text-gold-400">Reserved for you</p>
               <p className="text-[13px] leading-relaxed text-paper-400 mt-3">
-                Held for {claim.email} while you choose a plan. We&apos;ll email you once a day
+                Held for {mine ? claim.email : "the person at this firm who started the claim"} while you choose a plan. We&apos;ll email you once a day
                 so it can&apos;t lapse by accident.
               </p>
               <div className="mt-5">

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimited } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/client-ip";
 import { randomUUID } from "crypto";
 import { db } from "@/lib/supabase";
@@ -22,7 +23,11 @@ export async function POST(req: Request) {
 
   const listingId = String(body.listing_id ?? "");
   const email = String(body.author_email ?? "").trim().toLowerCase();
-  const name = String(body.author_name ?? "").trim();
+  const name = String(body.author_name ?? "").trim().slice(0, 80);
+  // Each review sends a confirmation email: cap it per caller and per address.
+  if (rateLimited(`rev:ip:${clientIp(req)}`, 5, 3_600_000) || rateLimited(`rev:to:${email}`, 3, 86_400_000)) {
+    return NextResponse.json({ error: "Too many reviews just now. Please try again later." }, { status: 429 });
+  }
   const rating = Number(body.rating);
   const reviewBody = String(body.body ?? "").trim();
 

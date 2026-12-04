@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/supabase";
-import { setSession } from "@/lib/auth";
+import { holdsClaim, setSession } from "@/lib/auth";
 import { SITE } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -23,7 +23,10 @@ export async function GET(req: Request) {
       slug = l?.slug ?? "";
     }
     const fresh = Date.now() / 1000 - s.created < 3 * 3600;
-    if (s.status === "complete" && s.payment_status !== "unpaid" && fresh && s.metadata?.claim_id) {
+    // Paying is not proof of who you are. Only the browser that started the
+    // claim or clicked its email link is signed in; anyone else logs in by email.
+    if (s.status === "complete" && s.payment_status !== "unpaid" && fresh && s.metadata?.claim_id
+        && (await holdsClaim(s.metadata.claim_id))) {
       const { data: claim } = await db().from("claims").select("email").eq("id", s.metadata.claim_id).maybeSingle();
       if (claim?.email) await setSession(claim.email);
     }

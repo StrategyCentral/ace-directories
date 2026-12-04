@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
 import { enquiryEmail, send } from "@/lib/email";
 import { ADMIN_ALERT_TO } from "@/lib/claim-admin";
+import { clientIp } from "@/lib/client-ip";
+import { rateLimited } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -15,7 +17,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const email = String(body.email ?? "").trim();
+  // Every enquiry sends an email to a firm. Cap how many one caller, or one
+  // listing, can cause, so nobody can flood an inbox or burn the mail quota.
+  if (body.listing_id != null && !/^[0-9a-f-]{36}$/i.test(String(body.listing_id))) {
+    return NextResponse.json({ error: "Unknown listing" }, { status: 400 });
+  }
+  if (
+    rateLimited(`enq:ip:${clientIp(req)}`, 6, 3_600_000) ||
+    (body.listing_id && rateLimited(`enq:l:${body.listing_id}`, 30, 3_600_000))
+  ) {
+    return NextResponse.json({ error: "Too many enquiries just now. Please call the firm, or try again in an hour." }, { status: 429 });
+  }
+
+  const email = String(body.email ?? "").trim().slice(0, 200);
   const matter = String(body.matter ?? "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
     return NextResponse.json({ error: "Please enter a valid email address" }, { status: 400 });
@@ -24,7 +38,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please add a little more detail" }, { status: 400 });
   }
 
-  const urgency = String(body.urgency ?? "soon");
+  const urgency = String(body.urgency ?? "soon").slice(0, 20);
   const leadScore =
     (URGENCY_SCORE[urgency] ?? 10) +
     (body.phone ? 25 : 0) +
@@ -33,13 +47,13 @@ export async function POST(req: Request) {
   try {
     const { error } = await db().from("enquiries").insert({
       listing_id: body.listing_id ?? null,
-      practice_area: body.practice_area ?? null,
+      practice_area: body.practice_area ? String(body.practice_area).slice(0, 80) : null,
       name: String(body.name ?? "").slice(0, 120) || null,
       email,
       phone: String(body.phone ?? "").slice(0, 40) || null,
       matter: matter.slice(0, 4000),
       urgency,
-      source: String(body.source ?? "match"),
+      source: String(body.source ?? "match").slice(0, 80),
       lead_score: leadScore,
     });
     if (error) throw new Error(error.message);

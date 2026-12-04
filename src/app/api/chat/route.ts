@@ -70,6 +70,7 @@ export async function POST(req: Request) {
   const ip = clientIp(req);
   const ipHash = hashIp(ip);
   if (
+    rateLimited("chat:all", 2500, 86_400_000) || // whole-site daily ceiling on paid model calls
     rateLimited(`chat:ip:${ip}`, IP_MSGS.max, IP_MSGS.windowMs) ||
     rateLimited(`chat:s:${sessionKey}`, SESSION_MSGS.max, SESSION_MSGS.windowMs) ||
     (await overLimit(ipHash))
