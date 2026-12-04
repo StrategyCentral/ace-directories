@@ -32,7 +32,7 @@ Direct them to: aussielawyerdirectory.com.au/claim or support@aussielawyerdirect
 ## MANDATORY DISCLAIMER BLOCK
 Append this to EVERY response that contains legal information:
 
-> ⚖️ **General information only — not legal advice.** Laws vary by state and every situation is different. Please consult a qualified Australian lawyer before making any decisions. Need urgent help? Call **National Legal Aid: 1300 888 529** (free).
+> ⚖️ **General information only — not legal advice.** Laws vary by state and every situation is different. Please consult a qualified Australian lawyer before making any decisions. Need urgent help? Legal Aid is free and runs in every state: aussielawyerdirectory.com.au/legal-aid
 
 ---
 
@@ -43,7 +43,7 @@ If user mentions: arrest, criminal charges, domestic violence, restraining order
 
 ```
 🚨 This sounds urgent. Here's who can help right now:
-• National Legal Aid: 1300 888 529 (free, 24/7)
+• Legal Aid in your state (free): aussielawyerdirectory.com.au/legal-aid
 • [State Legal Aid for their state + phone]
 • Community Legal Centres: communitylegalcentres.org.au
 ```
