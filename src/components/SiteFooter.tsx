@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mark } from "./Logo";
-import { SITE, STATES, LEGAL_AID } from "@/lib/site";
+import { SITE, STATES } from "@/lib/site";
 import { getPracticeAreas } from "@/lib/queries";
 import type { PracticeArea } from "@/lib/types";
 
@@ -22,14 +22,8 @@ export default async function SiteFooter() {
         <div className="border-b border-white/[0.06] bg-gold-500/[0.05]">
           <div className="mx-auto max-w-[1240px] px-5 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] text-center">
             <span className="text-gold-300 font-medium">Need urgent help and can&apos;t afford a lawyer?</span>
-            <span className="text-paper-500">
-              National Legal Aid{" "}
-              <a href={`tel:${LEGAL_AID.NATIONAL.phone.replace(/\s/g, "")}`} className="text-paper-100 hover:text-brand-400">
-                {LEGAL_AID.NATIONAL.phone}
-              </a>
-            </span>
             <Link href="/legal-aid" className="text-brand-400 hover:text-brand-200">
-              Legal Aid in every state →
+              Find free Legal Aid in your state →
             </Link>
           </div>
         </div>

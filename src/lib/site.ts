@@ -5,7 +5,7 @@ export const SITE = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://aussielawyerdirectory.com.au",
   tagline: "Australia's legal directory",
   description:
-    "Find the right Australian lawyer in seconds. Search 5,900+ law firms and solicitors by practice area and suburb, across every state and territory.",
+    "Find the right Australian lawyer in seconds. Search more than 5,600 law firms and solicitors by practice area and suburb, across every state and territory.",
   email: "hello@aussielawyerdirectory.com.au",
   supportEmail: "support@aussielawyerdirectory.com.au",
   entity: "ACE Trading Bots Pty Ltd (ACN 683 935 391) as trustee for the ACE Trading Bots Unit Trust",
