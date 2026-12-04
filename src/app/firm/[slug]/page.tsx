@@ -1,6 +1,6 @@
 import { jsonLd } from "@/lib/jsonld";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import {
   getListing, getListingReviews, getNearbyListings, getPracticeAreas, getRatingBreakdown, getTeam, getListingById,
@@ -9,6 +9,7 @@ import { isPaid } from "@/lib/types";
 import PageHeader from "@/components/PageHeader";
 import ListingCard from "@/components/ListingCard";
 import TierBadge from "@/components/TierBadge";
+import { db } from "@/lib/supabase";
 import TestListingBanner from "@/components/TestListingBanner";
 import { isTestListing } from "@/lib/test-listing";
 import EnquiryPanel from "@/components/EnquiryPanel";
@@ -61,7 +62,13 @@ export async function generateMetadata({
 export default async function FirmPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const listing = await getListing(slug);
-  if (!listing || listing.status !== "live") notFound();
+  if (!listing || listing.status !== "live") {
+    // A merged duplicate sends its old address to the record that was kept.
+    const { data: moved } = await db().from("redirects")
+      .select("to_path").eq("from_path", `/firm/${slug}`).maybeSingle();
+    if (moved?.to_path) permanentRedirect(moved.to_path);
+    notFound();
+  }
 
   const [nearby, allAreas, reviews, breakdown, team, parentFirm] = await Promise.all([
     getNearbyListings(listing, 4),
