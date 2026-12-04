@@ -313,9 +313,14 @@ function statCard(stats: {
 }
 
 /**
- * Cold outreach to an unclaimed listing. Leads with the firm's real numbers
- * rather than a pitch — people ignore "claim your listing", they don't ignore
- * "six people tapped your number and you never saw it".
+ * Cold outreach to an unclaimed listing. Leads with the firm's own numbers.
+ *
+ * Wording follows Larry Legal's review of 4 Dec 2026 (Spam Act, ACL, Privacy
+ * Act): no claim about what a visitor searched for or that views are clients,
+ * no ranking predictions, the source of the address is stated, and the paid
+ * step is named up front. Version A (with numbers) goes out only when the
+ * listing had at least one view; views are counted by a browser beacon after
+ * two seconds and known crawlers are dropped in /api/track.
  */
 export function outreachEmail(opts: {
   firstName?: string | null;
@@ -326,41 +331,44 @@ export function outreachEmail(opts: {
   practiceLabel: string;
   stats: { views30: number; calls30: number; views90: number; enquiries30: number };
 }) {
-  const where = [opts.suburb, opts.state].filter(Boolean).join(", ");
   const url = `${SITE.url}/firm/${opts.slug}`;
   const claim = `${SITE.url}/claim/${opts.slug}`;
-  const busy = opts.stats.views30 > 0 || opts.stats.calls30 > 0;
+  const busy = opts.stats.views30 > 0;
   const greeting = opts.firstName ? `Hi ${opts.firstName},` : "Hi there,";
+  const times = opts.stats.views30 === 1 ? "time" : "times";
 
   return {
     subject: busy
-      ? `${opts.stats.views30} people looked up ${opts.firmName} this month`
-      : `${opts.firmName} is listed on Aussie Lawyer Directory — is this you?`,
+      ? `${opts.firmName}'s listing was viewed ${opts.stats.views30} ${times} in the last 30 days`
+      : `${opts.firmName} is listed on Aussie Lawyer Directory. Is this you?`,
     html: shell(
       `<p>${greeting}</p>
-       <p>${opts.firmName} has a listing on the Aussie Lawyer Directory. We built it from
-       public records, so nobody at the firm has ever logged in to it.</p>
-       ${statCard(opts.stats)}
+       <p>${opts.firmName} has a listing on the Aussie Lawyer Directory. We created it from
+       public sources, and nobody at your firm has logged in to it. We found this address on
+       your firm's website.</p>
+       ${busy ? statCard(opts.stats) : ""}
        ${
          busy
-           ? `<p>Those are real people searching for ${opts.practiceLabel.toLowerCase()} in
-              ${where || "your area"} who landed on your page. Right now all they can see is
-              your name and a phone number — no website link, no practice areas, and no way to
-              send you an enquiry.</p>`
-           : `<p>The page is live but nearly empty — just your name and a phone number. No
-              website link, no practice areas, no way for anyone to send you an enquiry. It
-              won't rank for much in that state.</p>`
+           ? `<p>Right now the page shows your firm's name, suburb and phone number. It has no
+              website link, no practice areas and no enquiry form.</p>`
+           : `<p>The page is live but basic: your firm's name, suburb and phone number. A fuller
+              listing gives visitors more to go on, such as a website link, your practice areas
+              and an enquiry form.</p>`
        }
-       <p>Claiming it takes about two minutes and puts you in control of what it says.</p>
+       <p>Starting a claim takes about two minutes and costs nothing. To finish it and manage
+       the page yourself you choose a paid plan, and the prices are shown before you pay. If
+       you do nothing, the basic listing stays up free.</p>
        ${button(claim, "Claim this listing")}
        <p style="color:#697586;font-size:13px;">
          Your current page: <a href="${url}" style="color:#2f63f0;">${SITE.domain}/firm/${opts.slug}</a><br>
          Not your firm, or you'd rather not be listed?
-         <a href="${SITE.url}/remove-my-listing" style="color:#2f63f0;">Removal is free</a> and
-         takes two business days.
-       </p>`,
+         <a href="${SITE.url}/remove-my-listing" style="color:#2f63f0;">Remove my listing</a> is
+         free and we do it within two business days.
+       </p>
+       <p style="color:#697586;font-size:12px;">This is a one-off message, sent because your
+       firm's contact details are published on its website for business enquiries.</p>`,
       busy
-        ? `${opts.stats.views30} profile views and ${opts.stats.calls30} phone taps last month`
+        ? `${opts.stats.views30} profile ${opts.stats.views30 === 1 ? "view" : "views"} in the last 30 days`
         : `Your firm has an unclaimed listing on ${SITE.domain}`,
     ),
   };
