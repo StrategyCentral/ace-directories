@@ -4,7 +4,8 @@ import { db } from "@/lib/supabase";
 import { revalidateListing } from "@/lib/revalidate-listing";
 import { stripe } from "@/lib/stripe";
 import { claimCompletedEmail, send } from "@/lib/email";
-import { syncEntitlements } from "@/lib/addons";
+import { addExclusiveAtXmasRate, exclusiveHolder, syncEntitlements } from "@/lib/addons";
+import { ADMIN_ALERT_TO } from "@/lib/claim-admin";
 
 export const runtime = "nodejs";
 
@@ -109,7 +110,25 @@ export async function POST(req: Request) {
           await supabase.from("lawyers").update({ is_founder: true }).eq("id", listingId);
         }
         if (typeof session.subscription === "string") {
-          const sub = await stripe().subscriptions.retrieve(session.subscription);
+          let sub: Stripe.Subscription = await stripe().subscriptions.retrieve(session.subscription);
+          // Christmas: the top position chosen at checkout is added now, at its
+          // own rate, unless another firm took it in the meantime.
+          const xmasPractice = session.metadata?.xmas_exclusive === "1" ? session.metadata?.exclusive_practice : "";
+          if (xmasPractice) {
+            try {
+              const { data: l } = await supabase.from("lawyers").select("suburb_id").eq("id", listingId).maybeSingle();
+              const holder = l?.suburb_id ? await exclusiveHolder(l.suburb_id, xmasPractice) : null;
+              if (holder && holder !== listingId) throw new Error("position already held");
+              sub = await addExclusiveAtXmasRate(sub.id);
+            } catch (e) {
+              console.error("xmas exclusive add failed", e);
+              await send({
+                to: ADMIN_ALERT_TO, template: "claim-needs-review", listingId,
+                subject: "ACTION: Suburb Exclusive was not added after checkout",
+                html: `<p>A firm chose Suburb Exclusive (${xmasPractice}) at checkout on the Christmas rate. It could not be added afterwards, so they have not been charged for it. Reason: ${e instanceof Error ? e.message : "unknown"}. Subscription ${sub.id}. Contact the firm.</p>`,
+              });
+            }
+          }
           await syncEntitlements(sub, listingId);
         }
 

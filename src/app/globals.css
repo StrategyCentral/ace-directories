@@ -267,7 +267,7 @@ body {
 /* Site background: the live Australia map. Fixed behind everything, faded at the edges. */
 .aussie-sky {
   position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
-  opacity: .9;
+  opacity: .72;
   mask-image: radial-gradient(ellipse 78% 74% at 50% 52%, #000 45%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 52%, #000 45%, transparent 100%);
 }
@@ -305,3 +305,35 @@ body {
   transform: translateY(-2px); box-shadow: 0 10px 30px -12px rgba(63,116,255,.7);
 }
 @media (prefers-reduced-motion: reduce) { .footer-wordmark, .footer-mark { animation: none; } }
+
+/* ---------------------------------------------------------------- christmas */
+/* Seasonal dressing (src/components/Xmas.tsx). Nothing here takes a click. */
+.xmas-strip {
+  background: linear-gradient(90deg, rgba(120,18,28,.55), rgba(16,62,36,.55) 50%, rgba(120,18,28,.55));
+  border-bottom: 1px solid rgba(230,208,138,.28);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.xmas-strip a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.xmas-lights { position: absolute; left: 0; top: 100%; pointer-events: none; }
+.xmas-bulb { animation: xmas-twinkle 2.4s ease-in-out infinite; }
+.xmas-bulb-1 { animation-delay: .6s; } .xmas-bulb-2 { animation-delay: 1.2s; } .xmas-bulb-3 { animation-delay: 1.8s; }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.xmas-tag {
+  color: var(--color-paper-300);
+  background: linear-gradient(90deg, rgba(120,18,28,.32), rgba(16,62,36,.32));
+  border: 1px solid rgba(230,208,138,.3);
+}
+.xmas-decor { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.xmas-flake {
+  position: absolute; top: -12px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 6px rgba(255,255,255,.6);
+  animation: xmas-fall linear infinite; will-change: transform;
+}
+@keyframes xmas-fall { to { transform: translate3d(var(--dx, 0), 105vh, 0); } }
+/* Wreaths hang in the top corners, only where the page has empty margin. */
+.xmas-wreath { position: absolute; top: 0; display: none; padding-top: 46px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6)); transform-origin: 50% 0; animation: xmas-sway 7s ease-in-out infinite; }
+.xmas-wreath::before { content: ""; position: absolute; left: 50%; top: 0; width: 3px; height: 54px; margin-left: -1.5px; background: linear-gradient(#c9202b, #a8161f); }
+.xmas-wreath-l { left: 34px; } .xmas-wreath-r { right: 34px; animation-delay: -3.5s; }
+@keyframes xmas-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@media (min-width: 1560px) { .xmas-wreath { display: block; } }
+@media (prefers-reduced-motion: reduce) { .xmas-bulb, .xmas-wreath { animation: none; } .xmas-flake { display: none; } }

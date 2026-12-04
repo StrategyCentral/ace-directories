@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { XMAS, xmasActive, xmasExclusivePrice } from "@/lib/xmas";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { money, cx } from "@/lib/format";
@@ -52,6 +53,13 @@ export default function PlanPanel({
   const addon = (code: string) => addons.find((a) => a.code === code);
   const addonPrice = (code: string) => { const a = addon(code); return a ? (yearly ? a.yearly_price : a.monthly_price) : 0; };
   const included = INCLUDED[planCode] ?? { suburbs: 0, team: 0 };
+  const xmas = xmasActive();
+  const topPrice = xmas ? xmasExclusivePrice(addonPrice("exclusive"), yearly) : addonPrice("exclusive");
+  const topTerms = xmas
+    ? (yearly
+      ? `Christmas rate: ${money(topPrice)} for the first year, then ${money(addonPrice("exclusive"))} a year. Charged now pro rata to your card on file.`
+      : `Christmas rate: ${money(topPrice)} a month for ${XMAS.months} months, then ${money(addonPrice("exclusive"))} a month. Charged now pro rata to your card on file.`)
+    : `${money(addonPrice("exclusive"))}${per}, charged now pro rata to your card on file.`;
 
   async function apply() {
     if (!pending) return;
@@ -166,9 +174,9 @@ export default function PlanPanel({
                     ))}
                   </select>
                   <button type="button" disabled={!pick || busy}
-                    onClick={() => setPending({ label: `Lock ${areas.find((a) => a.slug === pick)?.name} in ${suburb ?? "your suburb"}`, cost: `${money(addonPrice("exclusive"))}${per}, charged now pro rata to your card on file.`, body: { addons: { exclusive: pick } } })}
+                    onClick={() => setPending({ label: `Lock ${areas.find((a) => a.slug === pick)?.name} in ${suburb ?? "your suburb"}`, cost: topTerms, body: { addons: { exclusive: pick } } })}
                     className="btn btn-primary !py-1.5 !px-3 !text-[12.5px] disabled:opacity-40">
-                    Lock it, {money(addonPrice("exclusive"))}{per}
+                    Lock it, {money(topPrice)}{per}
                   </button>
                 </div>
               ) : (

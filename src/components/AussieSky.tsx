@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The site background: a faded map of Australia that follows the real time of
- * day in AEST. By day it is brighter, with drifting cloud, aircraft and boats.
- * By night it goes dark and every town where we list a firm twinkles, under
- * stars. It reacts to the pointer: lights near the cursor flare, and a click
- * sends a ripple across the map. Add ?sky=day or ?sky=night to preview either.
+ * The site background: Australia seen from orbit. The view is always shaded so
+ * text on top stays readable: the land is dark, every town where we list a firm
+ * twinkles, and the camera drifts slowly as if passing overhead. The real time
+ * of day in AEST only adds a little warmth by day. It reacts to the pointer:
+ * lights near the cursor flare, and a click sends a ripple across the map.
+ * Add ?sky=day or ?sky=night to preview either.
  */
 
 // Coastline, [lng, lat], clockwise from Cape York. Tasmania separately.
@@ -41,6 +42,9 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** How much of full daylight ever reaches the picture. Low on purpose: it sits behind text. */
+const DAY_CAP = 0.2;
+
 /** 0 = full night, 1 = full day, from the clock in AEST (UTC+10, no daylight saving). */
 function daylight(now = new Date()): number {
   const h = (now.getUTCHours() + 10 + now.getUTCMinutes() / 60) % 24;
@@ -57,7 +61,9 @@ export default function AussieSky() {
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const force = new URLSearchParams(window.location.search).get("sky");
-    const day = () => (force === "day" ? 1 : force === "night" ? 0 : daylight());
+    const day = () => (force === "day" ? 1 : force === "night" ? 0 : daylight()) * DAY_CAP;
+    // The slow orbit: zoom and pan, set each frame.
+    const cam = { z: 1, x: 0, y: 0 };
 
     let W = 0, H = 0, dpr = 1, scale = 1, ox = 0, oy = 0;
     let lights: { x: number; y: number; w: number; ph: number; sp: number; warm: boolean }[] = [];
@@ -108,7 +114,7 @@ export default function AussieSky() {
         c.beginPath(); tracePath(c, shape);
         const g = c.createLinearGradient(0, oy, 0, oy + (LAT0 - LAT1) * scale);
         // Day: sunlit ochre interior fading to green coasts. Night: deep navy.
-        g.addColorStop(0, `rgba(${Math.round(30 + 150 * d)},${Math.round(60 + 80 * d)},${Math.round(120 - 30 * d)},${0.10 + 0.16 * d})`);
+        g.addColorStop(0, `rgba(${Math.round(30 + 150 * d)},${Math.round(60 + 80 * d)},${Math.round(120 - 30 * d)},${0.09 + 0.16 * d})`);
         g.addColorStop(0.55, `rgba(${Math.round(28 + 170 * d)},${Math.round(52 + 78 * d)},${Math.round(110 - 50 * d)},${0.10 + 0.17 * d})`);
         g.addColorStop(1, `rgba(${Math.round(24 + 60 * d)},${Math.round(56 + 110 * d)},${Math.round(120 - 20 * d)},${0.10 + 0.15 * d})`);
         c.fillStyle = g; c.fill();
@@ -151,8 +157,8 @@ export default function AussieSky() {
         const h = (new Date().getUTCHours() + 10 + new Date().getUTCMinutes() / 60) % 24;
         const sx = W * (1 - smooth(5.4, 19.6, force === "day" ? 12 : h)), sy = H * 0.12;
         const g = ctx!.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * 0.75);
-        g.addColorStop(0, `rgba(255,214,150,${0.20 * d})`);
-        g.addColorStop(0.35, `rgba(110,170,255,${0.10 * d})`);
+        g.addColorStop(0, `rgba(255,214,150,${0.16 * d})`);
+        g.addColorStop(0.35, `rgba(110,170,255,${0.08 * d})`);
         g.addColorStop(1, "rgba(110,170,255,0)");
         ctx!.fillStyle = g; ctx!.fillRect(0, 0, W, H);
       }
@@ -175,12 +181,24 @@ export default function AussieSky() {
         }
       }
 
+      // Camera: one slow pass every couple of minutes, never still, never fast.
+      if (!reduce) {
+        cam.z = 1.12 + 0.06 * Math.sin(t * 0.021);
+        cam.x = Math.sin(t * 0.034) * W * 0.035;
+        cam.y = Math.cos(t * 0.027) * H * 0.028;
+      }
       ctx!.save();
-      ctx!.translate(mouse.px, mouse.py);
+      ctx!.translate(W / 2 + cam.x + mouse.px, H / 2 + cam.y + mouse.py);
+      ctx!.scale(cam.z, cam.z);
+      ctx!.translate(-W / 2, -H / 2);
       if (land) ctx!.drawImage(land, 0, 0, W, H);
 
-      // Firms: tiny towns by day, twinkling lights by night. Lights flare near the pointer.
-      const mx = mouse.x - mouse.px, my = mouse.y - mouse.py;
+      // Screen point to map point, undoing the camera.
+      const unX = (x: number) => (x - W / 2 - cam.x - mouse.px) / cam.z + W / 2;
+      const unY = (y: number) => (y - H / 2 - cam.y - mouse.py) / cam.z + H / 2;
+
+      // Firms: twinkling lights. Lights flare near the pointer.
+      const mx = unX(mouse.x), my = unY(mouse.y);
       for (const L of lights) {
         const tw = 0.55 + 0.45 * Math.sin(t * L.sp + L.ph);
         const dx = L.x - mx, dy = L.y - my, near = Math.max(0, 1 - (dx * dx + dy * dy) / 16900);
@@ -226,17 +244,18 @@ export default function AussieSky() {
       }
 
       // Cloud drifting east, with a soft shadow on the land by day.
-      if (d > 0.05) {
+      {
+        const ca = 0.3 + d; // thin cloud, lit from below at night
         for (const c of clouds) {
           c.x = (c.x + c.v * dt) % 1.2;
           const cx = (c.x - 0.1) * W, cy = c.y * H + Math.sin(t * 0.12 + c.seed) * 8;
           for (let k = 0; k < 4; k++) {
             const px = cx + (k - 1.5) * 34 * c.s, py = cy + Math.sin(c.seed + k * 1.7) * 9 * c.s, r = (36 + 14 * Math.sin(c.seed * 3 + k)) * c.s;
             const sh = ctx!.createRadialGradient(px + 14, py + 20, 0, px + 14, py + 20, r);
-            sh.addColorStop(0, `rgba(5,10,20,${0.16 * d})`); sh.addColorStop(1, "rgba(5,10,20,0)");
+            sh.addColorStop(0, `rgba(5,10,20,${0.3 * ca})`); sh.addColorStop(1, "rgba(5,10,20,0)");
             ctx!.fillStyle = sh; ctx!.beginPath(); ctx!.arc(px + 14, py + 20, r, 0, 6.3); ctx!.fill();
             const g = ctx!.createRadialGradient(px, py, 0, px, py, r);
-            g.addColorStop(0, `rgba(255,255,255,${0.20 * d})`); g.addColorStop(1, "rgba(255,255,255,0)");
+            g.addColorStop(0, `rgba(200,215,245,${0.1 * ca})`); g.addColorStop(1, "rgba(255,255,255,0)");
             ctx!.fillStyle = g; ctx!.beginPath(); ctx!.arc(px, py, r, 0, 6.3); ctx!.fill();
           }
         }
@@ -247,7 +266,7 @@ export default function AussieSky() {
         const r = ripples[i]; r.t += dt * 0.9;
         if (r.t >= 1) { ripples.splice(i, 1); continue; }
         ctx!.strokeStyle = `rgba(${d > 0.5 ? "150,200,255" : "255,214,150"},${0.5 * (1 - r.t)})`;
-        ctx!.lineWidth = 1.5; ctx!.beginPath(); ctx!.arc(r.x - mouse.px, r.y - mouse.py, 12 + r.t * 170, 0, 6.3); ctx!.stroke();
+        ctx!.lineWidth = 1.5; ctx!.beginPath(); ctx!.arc(unX(r.x), unY(r.y), 12 + r.t * 170, 0, 6.3); ctx!.stroke();
       }
       ctx!.restore();
     }

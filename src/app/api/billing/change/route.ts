@@ -3,7 +3,8 @@ import type Stripe from "stripe";
 import { db } from "@/lib/supabase";
 import { stripe } from "@/lib/stripe";
 import { requireOwner } from "@/lib/ownership";
-import { exclusiveHolder, getAddons, syncEntitlements } from "@/lib/addons";
+import { ensureXmasCoupon, exclusiveHolder, getAddons, syncEntitlements } from "@/lib/addons";
+import { xmasActive } from "@/lib/xmas";
 import { EXCLUSIVE_PLAN, MAX_QTY, type AddonSelection } from "@/lib/addon-types";
 
 export const runtime = "nodejs";
@@ -104,6 +105,9 @@ export async function POST(req: Request) {
       }
       exclusivePractice = slug;
       setQty("exclusive", 1);
+      // Christmas: a newly bought top position starts at its own rate.
+      const added = items.find((i) => !i.id && i.price === priceFor("exclusive"));
+      if (added && xmasActive()) added.discounts = [{ coupon: await ensureXmasCoupon(interval) }];
     } else {
       exclusivePractice = "";
       setQty("exclusive", 0);

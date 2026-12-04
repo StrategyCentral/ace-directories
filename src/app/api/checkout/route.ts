@@ -4,6 +4,7 @@ import { stripe, stripeConfigured } from "@/lib/stripe";
 import { SITE } from "@/lib/site";
 import { exclusiveHolder, getAddons, getFounder } from "@/lib/addons";
 import { EXCLUSIVE_PLAN, MAX_QTY, type AddonSelection } from "@/lib/addon-types";
+import { xmasActive } from "@/lib/xmas";
 
 export const runtime = "nodejs";
 
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
   const addons = await getAddons();
   const addonLines: { price: string; quantity: number }[] = [];
   const clamp = (n: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(n) || 0)));
+  const xmasExclusive = xmasActive() && Boolean(want.exclusive);
   const picked = {
     exclusive: want.exclusive ? String(want.exclusive) : "",
     extra_suburb: clamp(want.extra_suburb, MAX_QTY.extra_suburb),
@@ -90,8 +92,10 @@ export async function POST(req: Request) {
     if (holder && holder !== listing.id) {
       return NextResponse.json({ error: "That Suburb Exclusive has just been taken. Pick another practice area." }, { status: 409 });
     }
+    // During the Christmas offer the top position is added straight after
+    // payment at its own rate (see addExclusiveAtXmasRate), not in this cart.
     const price = priceOf("exclusive");
-    if (price) addonLines.push({ price, quantity: 1 });
+    if (price && !xmasExclusive) addonLines.push({ price, quantity: 1 });
   }
   for (const code of ["extra_suburb", "team_profile"] as const) {
     const price = priceOf(code);
@@ -106,6 +110,7 @@ export async function POST(req: Request) {
   const meta = {
     listing_id: listingId, plan_code: planCode, claim_id: claimId ?? "",
     exclusive_practice: picked.exclusive, founder: useFounder ? "1" : "",
+    xmas_exclusive: xmasExclusive && picked.exclusive ? "1" : "",
   };
 
   const priceId = interval === "year" ? plan.stripe_price_yearly : plan.stripe_price_monthly;

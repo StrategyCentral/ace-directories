@@ -10,6 +10,7 @@ import { sellFor } from "@/content/plans";
 import FounderBanner from "@/components/FounderBanner";
 import PaymentBadges from "@/components/PaymentBadges";
 import { EXCLUSIVE_PLAN, MAX_QTY, founderPrice, type Addon, type Founder } from "@/lib/addon-types";
+import { XMAS, xmasActive, xmasExclusivePrice } from "@/lib/xmas";
 
 interface ListingLite {
   id: string;
@@ -82,8 +83,11 @@ export default function ClaimFlow({
     const a = addon(code);
     return a ? (yearly ? a.yearly_price : a.monthly_price) : 0;
   };
+  // Christmas: the top position is charged on its own, straight after checkout.
+  const xmas = xmasActive();
+  const xmasTop = xmasExclusivePrice(addonPrice("exclusive"), yearly);
   const addonsTotal =
-    (exclusive ? addonPrice("exclusive") : 0) +
+    (exclusive && !xmas ? addonPrice("exclusive") : 0) +
     extraSuburbs * addonPrice("extra_suburb") +
     teamProfiles * addonPrice("team_profile");
 
@@ -467,9 +471,15 @@ export default function ClaimFlow({
                               No other firm can appear above you on that page, and nobody else can buy it while you hold it.
                             </p>
                           </div>
-                          <p className="text-[14px] tabular whitespace-nowrap">
-                            +{money(addonPrice("exclusive"))}
+                          <p className="text-[14px] tabular whitespace-nowrap text-right">
+                            {xmas && <span className="text-paper-600 line-through mr-2">{money(addonPrice("exclusive"))}</span>}
+                            +{money(xmas ? xmasTop : addonPrice("exclusive"))}
                             <span className="text-paper-600 text-[12px]">{yearly ? " /yr" : " /mo"}</span>
+                            {xmas && (
+                              <span className="block text-[11.5px] text-gold-300 mt-1">
+                                {yearly ? `Christmas rate for year one` : `Christmas rate for ${XMAS.months} months`}
+                              </span>
+                            )}
                           </p>
                         </div>
                         {plan === EXCLUSIVE_PLAN ? (
@@ -545,6 +555,13 @@ export default function ClaimFlow({
                       <p className="text-[12px] text-paper-500 mt-0.5">
                         Renews each {yearly ? "year" : "month"} until you cancel. No setup fee, no minimum term.
                       </p>
+                      {xmas && exclusive && (
+                        <p className="text-[12px] text-gold-300 mt-1.5 max-w-[520px]">
+                          Suburb Exclusive is charged to the same card straight after checkout, as its own line:{" "}
+                          {money(xmasTop)}{yearly ? " for the first year" : ` a month for ${XMAS.months} months`}, then{" "}
+                          {money(addonPrice("exclusive"))}{yearly ? " a year" : " a month"}.
+                        </p>
+                      )}
                     </div>
                     <p className="text-[22px] tabular">
                       <AnimatePresence mode="popLayout" initial={false}>

@@ -5,6 +5,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import AskMaddie from "@/components/AskMaddie";
 import AussieSky from "@/components/AussieSky";
+import XmasDecor, { XmasStrip } from "@/components/Xmas";
 import Analytics from "@/components/Analytics";
 import { SITE } from "@/lib/site";
 
@@ -57,10 +58,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-AU" className={`${inter.variable} ${serif.variable}`}>
       <body className="min-h-screen flex flex-col">
         <AussieSky />
+        <XmasStrip />
         <SiteHeader />
         <main className="flex-1 relative z-[1]">{children}</main>
         <SiteFooter />
         <AskMaddie />
+        <XmasDecor />
         <Analytics />
       </body>
     </html>

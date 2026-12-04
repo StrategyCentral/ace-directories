@@ -5,6 +5,7 @@ import { revalidateListing } from "./revalidate-listing";
 import { send } from "./email";
 import { ADMIN_ALERT_TO } from "./claim-admin";
 import { EXCLUSIVE_PLAN, INCLUDED, type Addon, type Founder } from "./addon-types";
+import { XMAS } from "./xmas";
 
 const RANK: Record<string, number> = { featured: 500, verified: 250 };
 
@@ -47,6 +48,58 @@ export async function getFounder(): Promise<Founder | null> {
   }
   founderCache = { at: Date.now(), value };
   return value;
+}
+
+/* ----------------------------------------------------------------- christmas */
+
+/**
+ * The Christmas coupon for Suburb Exclusive, made the first time it is needed.
+ * Monthly: half price for six months. Yearly: a quarter off the first year,
+ * which is the same money. Stripe refuses it after the offer ends.
+ */
+export async function ensureXmasCoupon(interval: "month" | "year"): Promise<string> {
+  const id = interval === "year" ? XMAS.couponYearly : XMAS.couponMonthly;
+  try {
+    await stripe().coupons.retrieve(id);
+    return id;
+  } catch {
+    try {
+      await stripe().coupons.create({
+        id,
+        name: interval === "year" ? "Christmas: top position, 25% off year one" : "Christmas: top position, half price for 6 months",
+        redeem_by: Math.floor(XMAS.end / 1000),
+        ...(interval === "year"
+          ? { percent_off: XMAS.yearlyPercent, duration: "once" as const }
+          : { percent_off: XMAS.percent, duration: "repeating" as const, duration_in_months: XMAS.months }),
+      });
+    } catch (e) {
+      // Two requests raced to create it: fine as long as it now exists.
+      await stripe().coupons.retrieve(id).catch(() => { throw e; });
+    }
+    return id;
+  }
+}
+
+/**
+ * Add Suburb Exclusive to a subscription at the Christmas rate. Checkout can
+ * carry one discount only, and the founding rate already uses it, so a top
+ * position bought with a plan is added here straight after payment and charged
+ * to the same card. Safe to call twice.
+ */
+export async function addExclusiveAtXmasRate(subId: string): Promise<Stripe.Subscription> {
+  const sub = await stripe().subscriptions.retrieve(subId);
+  const a = (await getAddons()).find((x) => x.code === "exclusive");
+  const ids = [a?.stripe_price_monthly, a?.stripe_price_yearly];
+  if (sub.items.data.some((i) => ids.includes(i.price.id))) return sub;
+  const interval = sub.items.data.some((i) => i.price.recurring?.interval === "year") ? "year" : "month";
+  const price = interval === "year" ? a?.stripe_price_yearly : a?.stripe_price_monthly;
+  if (!price) throw new Error("Suburb Exclusive has no Stripe price");
+  const coupon = await ensureXmasCoupon(interval);
+  return stripe().subscriptions.update(sub.id, {
+    items: [{ price, quantity: 1, discounts: [{ coupon }] }],
+    proration_behavior: "always_invoice",
+    payment_behavior: "error_if_incomplete",
+  });
 }
 
 /* --------------------------------------------------------------- exclusivity */

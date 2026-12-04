@@ -1,4 +1,6 @@
 import { jsonLd } from "@/lib/jsonld";
+import { XmasOnly } from "@/components/Xmas";
+import { XMAS, xmasExclusivePrice } from "@/lib/xmas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPlans, getStats } from "@/lib/queries";
@@ -70,7 +72,15 @@ export default async function PricingPage() {
                   </p>
                   <p className="text-[13px] leading-relaxed text-paper-500 mt-2.5">{a.blurb}</p>
                   {a.code === "exclusive" && (
-                    <p className="text-[12px] text-gold-300 mt-3">Featured plan only. Not part of the founding rate.</p>
+                    <>
+                      <XmasOnly>
+                        <p className="xmas-tag rounded-lg px-3 py-2.5 text-[12.5px] leading-relaxed mt-3">
+                          <strong className="text-paper-100">Christmas offer.</strong> Half price for your first {XMAS.months} months:{" "}
+                          {money(xmasExclusivePrice(a.monthly_price, false))} a month, then {money(a.monthly_price)}. Ends {XMAS.endsLabel}.
+                        </p>
+                      </XmasOnly>
+                      <p className="text-[12px] text-gold-300 mt-3">Featured plan only. Not part of the founding rate.</p>
+                    </>
                   )}
                 </div>
               ))}
