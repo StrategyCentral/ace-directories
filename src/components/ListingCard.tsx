@@ -113,13 +113,13 @@ export default function ListingCard({
         {!listing.is_claimed && (
           <div className="mt-3.5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3 flex-wrap">
             <p className="text-[11.5px] text-paper-600">
-              Unclaimed listing · {listing.profile_score}% complete
+              Basic listing from public records
             </p>
             <Link
               href={`/claim/${listing.slug}`}
               className="text-[11.5px] text-gold-400 hover:text-gold-300 font-medium"
             >
-              Is this your firm? Claim it →
+              Your firm? Claim it →
             </Link>
           </div>
         )}

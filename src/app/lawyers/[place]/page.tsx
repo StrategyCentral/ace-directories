@@ -7,6 +7,7 @@ import {
 } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import ListingCard from "@/components/ListingCard";
+import ResultsNote from "@/components/ResultsNote";
 import LinkCloud from "@/components/LinkCloud";
 import EnquiryPanel from "@/components/EnquiryPanel";
 import { SITE, STATE_BY_SLUG, STATES } from "@/lib/site";
@@ -122,6 +123,7 @@ export default async function PlacePage({ params }: { params: Promise<{ place: s
 
         <aside className="lg:sticky lg:top-24 space-y-4">
           <EnquiryPanel place={where} />
+          <ResultsNote className="mt-4" />
         </aside>
       </div>
 

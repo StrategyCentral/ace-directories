@@ -263,3 +263,45 @@ body {
 }
 @keyframes founder-sheen { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .founder-title, .founder-bar > span { animation: none; } }
+
+/* Site background: the live Australia map. Fixed behind everything, faded at the edges. */
+.aussie-sky {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none;
+  opacity: .9;
+  mask-image: radial-gradient(ellipse 78% 74% at 50% 52%, #000 45%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 52%, #000 45%, transparent 100%);
+}
+
+/* ------------------------------------------------------------------ footer */
+.footer-seam {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(63,116,255,.9) 30%, rgba(212,184,98,.9) 70%, transparent);
+  box-shadow: 0 0 28px 2px rgba(63,116,255,.45), 0 0 60px 6px rgba(212,184,98,.18);
+}
+/* Frosted, so the map and its lights still glow through behind the links. */
+.footer-glass {
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(63,116,255,.13), transparent 70%),
+    linear-gradient(180deg, rgba(8,11,18,.72), rgba(5,7,12,.93));
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+.footer-wordmark {
+  background: linear-gradient(100deg, #eef1f6 0%, #b9cfff 35%, #e6d08a 70%, #eef1f6 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: footer-sheen 9s ease-in-out infinite;
+}
+@keyframes footer-sheen { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+.footer-mark { filter: drop-shadow(0 0 22px rgba(63,116,255,.65)); animation: footer-float 6s ease-in-out infinite; }
+@keyframes footer-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.footer-pill {
+  display: inline-block; padding: 7px 14px; border-radius: 999px; font-size: 12.5px;
+  border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.025);
+  transition: border-color .25s, background .25s, transform .25s, box-shadow .25s;
+}
+.footer-pill:hover {
+  border-color: rgba(63,116,255,.6); background: rgba(63,116,255,.1);
+  transform: translateY(-2px); box-shadow: 0 10px 30px -12px rgba(63,116,255,.7);
+}
+@media (prefers-reduced-motion: reduce) { .footer-wordmark, .footer-mark { animation: none; } }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getPracticeAreas, getSuburb, searchListings } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import ListingCard from "@/components/ListingCard";
+import ResultsNote from "@/components/ResultsNote";
 import SearchBar from "@/components/SearchBar";
 import { STATE_BY_SLUG } from "@/lib/site";
 
@@ -70,6 +71,7 @@ export default async function SearchPage({
             <ListingCard key={l.id} listing={l} />
           ))}
         </div>
+          <ResultsNote className="mt-5" />
 
         {rows.length === 0 && (
           <div className="surface rounded-[var(--radius-card)] p-8">

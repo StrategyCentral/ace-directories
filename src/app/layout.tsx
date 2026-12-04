@@ -1,10 +1,10 @@
-import { jsonLd } from "@/lib/jsonld";
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import AskMaddie from "@/components/AskMaddie";
+import AussieSky from "@/components/AussieSky";
 import { SITE } from "@/lib/site";
 
 const inter = Inter({
@@ -55,24 +55,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-AU" className={`${inter.variable} ${serif.variable}`}>
       <body className="min-h-screen flex flex-col">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: jsonLd({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: SITE.name,
-              url: SITE.url,
-              potentialAction: {
-                "@type": "SearchAction",
-                target: `${SITE.url}/search?q={search_term_string}`,
-                "query-input": "required name=search_term_string",
-              },
-            }),
-          }}
-        />
+        <AussieSky />
         <SiteHeader />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 relative z-[1]">{children}</main>
         <SiteFooter />
         <AskMaddie />
       </body>

@@ -16,7 +16,7 @@ export async function GET() {
   const [{ count: listingCount }, { count: suburbCount }, { data: areas }] = await Promise.all([
     supabase.from("lawyers").select("id", { count: "exact", head: true }).eq("status", "live"),
     supabase.from("suburbs").select("id", { count: "exact", head: true }).gt("listing_count", 0),
-    supabase.from("practice_areas").select("slug"),
+    supabase.from("practice_areas").select("slug").gt("listing_count", 0),
   ]);
 
   const firmPages = Math.ceil((listingCount ?? 0) / CHUNK) || 1;
@@ -30,10 +30,9 @@ export async function GET() {
     ...(areas ?? []).map((a) => `${SITE.url}/sitemaps/practice-${a.slug}.xml`),
   ];
 
-  const now = new Date().toISOString();
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${children.map((loc) => `  <sitemap><loc>${loc}</loc><lastmod>${now}</lastmod></sitemap>`).join("\n")}
+${children.map((loc) => `  <sitemap><loc>${loc}</loc></sitemap>`).join("\n")}
 </sitemapindex>`;
 
   return new Response(xml, {

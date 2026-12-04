@@ -62,18 +62,26 @@ export async function GET(
 
   /* ------------------------------------------------------------- core */
   if (name === "core") {
-    const { data: areas } = await supabase
-      .from("practice_areas").select("slug").order("listing_count", { ascending: false });
+    // Practice areas with no listings and the guides hub with no guides are
+    // left out until there is something on them.
+    const [{ data: areas }, { count: guideCount }] = await Promise.all([
+      supabase.from("practice_areas").select("slug").gt("listing_count", 0)
+        .order("listing_count", { ascending: false }),
+      supabase.from("legal_guides").select("id", { count: "exact", head: true }),
+    ]);
     return render([
       { loc: SITE.url, priority: 1.0, changefreq: "daily" },
       { loc: `${SITE.url}/practice-areas`, priority: 0.8 },
       { loc: `${SITE.url}/pricing`, priority: 0.7 },
       { loc: `${SITE.url}/list-your-firm`, priority: 0.7 },
       { loc: `${SITE.url}/claim`, priority: 0.7 },
-      { loc: `${SITE.url}/guides`, priority: 0.6 },
+      ...((guideCount ?? 0) > 0 ? [{ loc: `${SITE.url}/guides`, priority: 0.6 }] : []),
       { loc: `${SITE.url}/legal-aid`, priority: 0.6 },
       { loc: `${SITE.url}/about`, priority: 0.4 },
       { loc: `${SITE.url}/contact`, priority: 0.4 },
+      { loc: `${SITE.url}/methodology`, priority: 0.4 },
+      { loc: `${SITE.url}/editorial-policy`, priority: 0.3 },
+      { loc: `${SITE.url}/disclaimer`, priority: 0.3 },
       ...(areas ?? []).map((a) => ({
         loc: `${SITE.url}/${a.slug}`,
         priority: 0.9,
@@ -127,15 +135,17 @@ export async function GET(
     const { data: rows } = await supabase.rpc("pa_suburb_counts", { pa: slug, lim: 1500 });
     const specific = (rows as { slug: string; n: number }[] | null) ?? [];
 
-    const suburbs = await suburbsWithAtLeast(3, 3000);
-
-    const seen = new Set(specific.map((s) => s.slug));
+    // Only places where a firm actually practises this area. Suburb pages that
+    // would be padded with general practices are not submitted (and carry
+    // noindex), so the sitemap lists pages worth indexing and nothing else.
+    const { data: stateRows } = await supabase.rpc("pa_state_counts", { pa: slug });
+    const liveStates = new Set(
+      ((stateRows as { state: string; n: number }[] | null) ?? []).filter((r) => r.n > 0).map((r) => r.state),
+    );
     return render([
-      ...STATES.map((s) => ({ loc: `${SITE.url}/${slug}/${s.slug}`, priority: 0.8 })),
+      ...STATES.filter((s) => liveStates.size === 0 || liveStates.has(s.code))
+        .map((s) => ({ loc: `${SITE.url}/${slug}/${s.slug}`, priority: 0.8 })),
       ...specific.map((s) => ({ loc: `${SITE.url}/${slug}/${s.slug}`, priority: 0.7 })),
-      ...suburbs
-        .filter((s) => !seen.has(s.slug))
-        .map((s) => ({ loc: `${SITE.url}/${slug}/${s.slug}`, priority: 0.4 })),
     ]);
   }
 

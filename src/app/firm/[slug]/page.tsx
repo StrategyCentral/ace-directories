@@ -127,8 +127,17 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
       />
 
       <div className="mx-auto max-w-[1240px] px-5 pb-10">
+        {/* Searchers first: what this page is, and how to check a lawyer. The
+            pitch to the firm comes after the contact details, not before them. */}
         {!listing.is_claimed && (
-          <ClaimBanner slug={listing.slug} name={listing.full_name} score={listing.profile_score} />
+          <div className="surface rounded-[var(--radius-card)] px-5 py-4 text-[13px] leading-relaxed text-paper-400">
+            This listing hasn&apos;t been claimed by the firm. Details come from public sources and may
+            be out of date. Before you engage any lawyer, check their current practising certificate
+            with your state or territory legal regulator.{" "}
+            <Link href="/contact" className="text-brand-400 hover:text-brand-200">Report an error</Link>
+            {" · "}
+            <Link href="/remove-my-listing" className="text-brand-400 hover:text-brand-200">Remove this listing</Link>
+          </div>
         )}
 
         <div className="grid gap-10 lg:grid-cols-[1fr_340px] lg:items-start mt-8">
@@ -176,7 +185,7 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
               </div>
               {!paid && (
                 <p className="text-[12px] text-paper-600 mt-3">
-                  Free listings show one category. Verified firms list up to eight.
+                  Free listings show one category. Verified firms list three, Featured firms eight.
                 </p>
               )}
             </section>
@@ -338,6 +347,12 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
           </aside>
         </div>
 
+        {!listing.is_claimed && (
+          <div className="mt-10">
+            <ClaimBanner slug={listing.slug} name={listing.full_name} score={listing.profile_score} />
+          </div>
+        )}
+
         {nearby.length > 0 && (
           <section className="mt-14">
             <p className="eyebrow mb-4">Other firms in {listing.suburb || listing.state}</p>
@@ -356,9 +371,13 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
           __html: jsonLd({
             "@context": "https://schema.org",
             "@type": "LegalService",
+            "@id": `${SITE.url}/firm/${listing.slug}#firm`,
             name: listing.full_name,
             url: `${SITE.url}/firm/${listing.slug}`,
-            telephone: listing.phone ?? undefined,
+            mainEntityOfPage: `${SITE.url}/firm/${listing.slug}`,
+            isPartOf: { "@id": `${SITE.url}/#website` },
+            sameAs: paid && listing.website ? [listing.website] : undefined,
+            telephone: intlPhone(listing.phone),
             description: listing.bio ?? undefined,
             address: {
               "@type": "PostalAddress",
@@ -371,7 +390,9 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
             geo: listing.lat && listing.lng
               ? { "@type": "GeoCoordinates", latitude: listing.lat, longitude: listing.lng }
               : undefined,
-            areaServed: listing.suburb ?? listing.state ?? "Australia",
+            areaServed: listing.suburb
+              ? { "@type": "City", name: listing.suburb }
+              : { "@type": "AdministrativeArea", name: listing.state ?? "Australia" },
             aggregateRating: listing.review_count > 0
               ? {
                   "@type": "AggregateRating",
@@ -381,7 +402,8 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
                   worstRating: 1,
                 }
               : undefined,
-            review: reviews.slice(0, 5).map((r) => ({
+            // No empty review array: the key is left out until real reviews exist.
+            review: reviews.length === 0 ? undefined : reviews.slice(0, 5).map((r) => ({
               "@type": "Review",
               author: { "@type": "Person", name: r.author_name },
               datePublished: (r.published_at ?? r.created_at).slice(0, 10),
@@ -395,6 +417,18 @@ export default async function FirmPage({ params }: { params: Promise<{ slug: str
       />
     </div>
   );
+}
+
+/** "03 5222 8100" → "+61 3 5222 8100". 13/1300/1800 numbers are left as written. */
+function intlPhone(phone: string | null): string | undefined {
+  if (!phone) return undefined;
+  const d = phone.replace(/\D/g, "");
+  if (d.length === 10 && d.startsWith("0")) {
+    return d.startsWith("04")
+      ? `+61 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7)}`
+      : `+61 ${d[1]} ${d.slice(2, 6)} ${d.slice(6)}`;
+  }
+  return phone;
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {

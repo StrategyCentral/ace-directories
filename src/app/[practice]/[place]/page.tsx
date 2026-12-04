@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries";
 import PageHeader from "@/components/PageHeader";
 import ListingCard from "@/components/ListingCard";
+import ResultsNote from "@/components/ResultsNote";
 import LinkCloud from "@/components/LinkCloud";
 import Reveal from "@/components/Reveal";
 import EnquiryPanel from "@/components/EnquiryPanel";
@@ -58,8 +59,19 @@ export async function generateMetadata({
   const singular = area.singular ?? area.name;
   const title = `${singular}s in ${where} — Compare & Contact`;
 
+  // A page with no firm that actually practises this area here is filler built
+  // from general practices. People can still use it, but search engines are
+  // told not to index it, so thin pages don't drag the rest of the site down.
+  const isStatePage = resolved.kind === "state";
+  const { exactTotal } = await listingsForCategoryPlace(practice, {
+    suburbId: isStatePage ? undefined : resolved.suburb!.id,
+    state: isStatePage ? resolved.state!.code : undefined,
+    limit: 1,
+  });
+
   return {
     title,
+    robots: exactTotal === 0 ? { index: false, follow: true } : undefined,
     description: `Find a ${singular.toLowerCase()} in ${where}. Compare local firms, see contact details and get in touch directly. Free to search.`,
     alternates: { canonical: `/${practice}/${place}` },
     openGraph: { title, url: `/${practice}/${place}` },
@@ -151,6 +163,7 @@ export default async function PracticePlacePage({
 
         <aside className="lg:sticky lg:top-24 space-y-4">
           <EnquiryPanel practiceArea={area.slug} practiceName={area.name} place={where} />
+          <ResultsNote className="mt-4" />
           <div className="surface rounded-[var(--radius-card)] p-5">
             <p className="eyebrow mb-3">Is your firm in {shortWhere}?</p>
             <p className="text-[13px] leading-relaxed text-paper-400">
@@ -234,6 +247,7 @@ export default async function PracticePlacePage({
               position: i + 1,
               item: {
                 "@type": "LegalService",
+                "@id": `${SITE.url}/firm/${l.slug}#firm`,
                 name: l.full_name,
                 url: `${SITE.url}/firm/${l.slug}`,
                 telephone: l.phone ?? undefined,

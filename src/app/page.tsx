@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getMapPoints, getPracticeAreas, getStats, getTopSuburbs } from "@/lib/queries";
+import { getPracticeAreas, getStats, getTopSuburbs } from "@/lib/queries";
 import SearchBar from "@/components/SearchBar";
-import HeroCanvas from "@/components/HeroCanvas";
 import Reveal from "@/components/Reveal";
 import CountUp from "@/components/CountUp";
 import { SITE, STATES } from "@/lib/site";
+import { jsonLd } from "@/lib/jsonld";
 
 export const revalidate = 3600;
 
@@ -16,10 +16,9 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [areas, stats, points, suburbs] = await Promise.all([
+  const [areas, stats, suburbs] = await Promise.all([
     getPracticeAreas(),
     getStats(),
-    getMapPoints(),
     getTopSuburbs(undefined, 18),
   ]);
 
@@ -27,10 +26,41 @@ export default async function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd([
+            {
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              "@id": `${SITE.url}/#organization`,
+              name: SITE.name,
+              legalName: SITE.entity,
+              url: SITE.url,
+              logo: `${SITE.url}/icon.svg`,
+              foundingDate: "2013",
+              areaServed: { "@type": "Country", name: "Australia" },
+              contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SITE.supportEmail },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              "@id": `${SITE.url}/#website`,
+              name: SITE.name,
+              url: SITE.url,
+              publisher: { "@id": `${SITE.url}/#organization` },
+              potentialAction: {
+                "@type": "SearchAction",
+                target: `${SITE.url}/search?q={search_term_string}`,
+                "query-input": "required name=search_term_string",
+              },
+            },
+          ]),
+        }}
+      />
       {/* ═══════════════════════════════════════════════════════════ hero */}
       <section className="relative min-h-[92vh] flex items-center overflow-hidden">
         <div className="aurora" />
-        <HeroCanvas points={points} />
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950/30 via-transparent to-ink-950/85 pointer-events-none" />
 
         <div className="relative mx-auto max-w-[1240px] px-5 w-full py-28">
@@ -76,7 +106,6 @@ export default async function HomePage() {
 
       {/* ══════════════════════════════════════════════════ what happened */}
       <section className="relative py-24">
-        <div className="absolute inset-0 grid-lines pointer-events-none" />
         <div className="relative mx-auto max-w-[1240px] px-5">
           <Reveal>
             <p className="eyebrow">Step one</p>
